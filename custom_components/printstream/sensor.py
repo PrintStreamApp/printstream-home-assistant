@@ -1361,6 +1361,9 @@ def _external_spool_id(spool: dict[str, Any]) -> int | None:
 
 
 def _external_spool_name(spool_id: int, spool_count: int) -> str:
+    # A nozzle rack has one spool per hotend, numbered down from 255.
+    if spool_count > 2:
+        return f"External Spool {256 - spool_id}"
     if spool_count > 1 and spool_id == 254:
         return "External Spool 2"
     return "External Spool"

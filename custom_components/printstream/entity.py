@@ -13,11 +13,46 @@ from .api import build_url
 from .const import CONF_HUB_URL, DOMAIN, MANUFACTURER
 from .coordinator import PrintStreamBridgeCoordinator
 
-_CHAMBER_TEMPERATURE_MODELS = {"X1E", "H2D", "H2DPRO", "H2C", "H2S"}
-_AUX_FAN_MODELS = {"X1C", "X1E", "X2D", "P1S", "P2S", "H2D", "H2DPRO", "H2C", "H2S"}
-_CHAMBER_FAN_MODELS = {"X1C", "X1E", "X2D", "P1S", "P2S", "H2D", "H2DPRO", "H2C", "H2S"}
-_DOOR_SENSOR_MODELS = {"X1C", "X1E", "X2D", "P2S", "H2D", "H2DPRO", "H2C", "H2S"}
-_AIRDUCT_MODELS = {"X2D", "P2S", "H2D", "H2DPRO", "H2C", "H2S"}
+_CHAMBER_TEMPERATURE_MODELS = {"X1E", "H2D", "H2DPRO", "H2C", "H2S", "H3C"}
+_AUX_FAN_MODELS = {
+    "X1C",
+    "X1E",
+    "X2D",
+    "P1S",
+    "P2S",
+    "H2D",
+    "H2DPRO",
+    "H2C",
+    "H2S",
+    "H3C",
+    "P3C",
+}
+_CHAMBER_FAN_MODELS = {
+    "X1C",
+    "X1E",
+    "X2D",
+    "P1S",
+    "P2S",
+    "H2D",
+    "H2DPRO",
+    "H2C",
+    "H2S",
+    "H3C",
+    "P3C",
+}
+_DOOR_SENSOR_MODELS = {
+    "X1C",
+    "X1E",
+    "X2D",
+    "P2S",
+    "H2D",
+    "H2DPRO",
+    "H2C",
+    "H2S",
+    "H3C",
+    "P3C",
+}
+_AIRDUCT_MODELS = {"X2D", "P2S", "H2D", "H2DPRO", "H2C", "H2S", "H3C", "P3C"}
 _DUAL_NOZZLE_MODELS = {"X2D", "H2D", "H2DPRO", "H2C"}
 
 # Every PrintStream entity's extra attributes are a live mirror of the printer or AMS for the cards

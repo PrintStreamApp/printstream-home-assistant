@@ -992,13 +992,15 @@
     }
     return delimitedJobPlate ?? delimitedFilePlate;
   }
-  function normalizeFallbackPlateLabel(value) {
+  function fallbackPlateNumber(value) {
     const match = value.match(/^plate[_ -]?(\d+)$/i);
-    if (!match) return value;
-    const plate = parsePositiveInteger(match[1]);
-    return plate != null ? `Plate ${plate}` : value;
+    if (!match) return null;
+    return parsePositiveInteger(match[1]);
   }
-  function formatPrinterJobDisplayName(input) {
+  function englishPlateLabel(plate) {
+    return `Plate ${plate}`;
+  }
+  function formatPrinterJobDisplayName(input, plateLabel = englishPlateLabel) {
     const normalizedJobName = input.jobName?.trim();
     if (!normalizedJobName) return "";
     const splitIndex = normalizedJobName.lastIndexOf(" - ");
@@ -1007,11 +1009,12 @@
     const rawPlateLabel = normalizedJobName.slice(splitIndex + 3).trim();
     if (!title || !rawPlateLabel) return normalizedJobName;
     const inferredPlate = input.plate ?? inferObservedPrintPlateIndex({ gcodeFile: input.gcodeFile });
-    const normalizedPlateLabel = normalizeFallbackPlateLabel(rawPlateLabel);
-    if (normalizedPlateLabel === rawPlateLabel && inferredPlate == null) {
+    const genericPlate = fallbackPlateNumber(rawPlateLabel);
+    if (genericPlate == null && inferredPlate == null) {
       return normalizedJobName;
     }
-    return `${title} - ${normalizedPlateLabel}`;
+    const shownPlateLabel = genericPlate == null ? rawPlateLabel : plateLabel(genericPlate);
+    return `${title} - ${shownPlateLabel}`;
   }
 
   // integrations/home-assistant/card-source/card-job-name.js
@@ -1374,7 +1377,48 @@
     { name: "Neon Green", hex: "#90FF1A", material: "TPU for AMS" },
     { name: "Red", hex: "#ED0000", material: "TPU for AMS" },
     { name: "White", hex: "#FFFFFF", material: "TPU for AMS" },
-    { name: "Yellow", hex: "#F9EF41", material: "TPU for AMS" }
+    { name: "Yellow", hex: "#F9EF41", material: "TPU for AMS" },
+    { name: "Pure White", hex: "#FFFFFF", material: "PLA Pure" },
+    { name: "Absolute Black", hex: "#000000", material: "PLA Pure" },
+    { name: "Milky Pink", hex: "#F7CED7", material: "PLA Pure" },
+    { name: "Baby Blue", hex: "#A4DBE8", material: "PLA Pure" },
+    { name: "Apricot", hex: "#FFB673", material: "PLA Pure" },
+    { name: "Black", hex: "#000000", material: "TPU 75A (2.85mm)" },
+    { name: "Purple", hex: "#8A75D1", material: "PETG Basic" },
+    { name: "Sunflower Yellow", hex: "#FFB81C", material: "PETG Basic" },
+    { name: "Bright Green", hex: "#97D700", material: "PETG Basic" },
+    { name: "Hot Pink", hex: "#F277C6", material: "PETG Basic" },
+    { name: "White", hex: "#FFFFFF", material: "PETG Matte" },
+    { name: "Black", hex: "#000000", material: "PETG Matte" },
+    { name: "Lime", hex: "#C0DF16", material: "PETG Matte" },
+    { name: "Gray", hex: "#7F7E83", material: "PETG Matte" },
+    { name: "Pink", hex: "#FABBCB", material: "PETG Matte" },
+    { name: "Baby Blue", hex: "#B9D9EB", material: "PETG Matte" },
+    { name: "Rose Beige", hex: "#F0BDA5", material: "PETG Matte" },
+    { name: "Violet", hex: "#A7A4E0", material: "PETG Matte" },
+    { name: "Avocado Green", hex: "#BCE194", material: "PETG Matte" },
+    { name: "Yellow", hex: "#FFD100", material: "PETG Matte" },
+    { name: "Dark Blue", hex: "#003087", material: "PETG Matte" },
+    { name: "Cyan", hex: "#00A9E0", material: "PETG Matte" },
+    { name: "Red", hex: "#D6001C", material: "PETG Matte" },
+    { name: "Orange", hex: "#FF671F", material: "PETG Matte" },
+    { name: "Turquoise", hex: "#00C7B1", material: "PETG Matte" },
+    { name: "Hot Pink", hex: "#EF4A81", material: "PETG Matte" },
+    { name: "Caramel", hex: "#BF9474", material: "PETG Matte" },
+    { name: "Lemon Yellow", hex: "#FBDB65", material: "TPU 75A (2.85mm)" },
+    { name: "Dark Ivory", hex: "#F1E6B2", material: "TPU 75A (2.85mm)" },
+    { name: "Dark Green", hex: "#617354", material: "TPU 75A (2.85mm)" },
+    { name: "Grass Green", hex: "#7CCC6C", material: "TPU 75A (2.85mm)" },
+    { name: "Mandarin Orange", hex: "#FFA06A", material: "TPU 75A (2.85mm)" },
+    { name: "Purple", hex: "#AD96DC", material: "TPU 75A (2.85mm)" },
+    { name: "Pink", hex: "#FABBCB", material: "TPU 75A (2.85mm)" },
+    { name: "Red", hex: "#E4002B", material: "TPU 75A (2.85mm)" },
+    { name: "Cyan", hex: "#00A3E1", material: "TPU 75A (2.85mm)" },
+    { name: "Cyan", hex: "#0090DA", material: "PLA Palette" },
+    { name: "Magenta", hex: "#E24585", material: "PLA Palette" },
+    { name: "Yellow", hex: "#FCE300", material: "PLA Palette" },
+    { name: "White", hex: "#FFFFFF", material: "PLA Palette" },
+    { name: "Key", hex: "#000000", material: "PLA Palette" }
   ];
   function bambuMaterialFromPresetName(name) {
     const upper = name.toUpperCase();
@@ -1397,10 +1441,13 @@
     if (upper.includes("PETG TRANSLUCENT")) return "PETG Translucent";
     if (upper.includes("PETG BASIC")) return "PETG Basic";
     if (upper.includes("PETG HF")) return "PETG HF";
+    if (upper.includes("PETG MATTE")) return "PETG Matte";
     if (upper.includes("PLA TRANSLUCENT")) return "PLA Translucent";
     if (upper.includes("PLA SILK+")) return "PLA Silk+";
     if (upper.includes("PLA TOUGH+")) return "PLA Tough+";
     if (upper.includes("PLA MATTE")) return "PLA Matte";
+    if (upper.includes("PLA PALETTE")) return "PLA Palette";
+    if (upper.includes("PLA PURE")) return "PLA Pure";
     if (upper.includes("PLA METAL")) return "PLA Metal";
     if (upper.includes("PLA SILK")) return "PLA Silk";
     if (upper.includes("PLA SPARKLE")) return "PLA Sparkle";
@@ -1417,6 +1464,7 @@
     if (upper.includes("TPU 95") && upper.includes("HF")) return "TPU 95A HF";
     if (upper.includes("TPU 90")) return "TPU 90A";
     if (upper.includes("TPU 85")) return "TPU 85A";
+    if (upper.includes("TPU 75")) return "TPU 75A (2.85mm)";
     if (upper.includes("TPU")) return "TPU 95A";
     if (upper.includes("PETG")) return "PETG HF";
     if (upper.includes("ABS")) return "ABS";
@@ -2248,9 +2296,20 @@
       <div class="metric-value">${escapeHtml(value)}</div>
     </div>`;
   }
-  function renderSlotTile(slot, unitLetter, options = {}) {
+  function amsUnitTitle(unitId) {
+    if (unitId === 32) return "AMS-3H";
+    if (unitId === 33) return "AMS-3P";
+    if (unitId >= 128) return `HT-${String.fromCharCode(65 + unitId - 128)}`;
+    return `AMS ${String.fromCharCode(65 + unitId)}`;
+  }
+  function amsSlotLabel(unitId, slotNumber) {
+    if (unitId === 32 || unitId === 33) return String(slotNumber);
+    if (unitId >= 128) return amsUnitTitle(unitId);
+    return `${String.fromCharCode(65 + unitId)}${slotNumber}`;
+  }
+  function renderSlotTile(slot, unitId, options = {}) {
     const slotNum = Number(slot?.slot ?? 0) + 1;
-    const label = `${unitLetter}${slotNum}`;
+    const label = amsSlotLabel(unitId, slotNum);
     const filamentType = slot?.filamentType || null;
     const isRescanning = Boolean(slot?.isReading) || Boolean(slot?.pendingRescan);
     const showRescanIcons = options.showRescanIcons !== false;
@@ -2311,13 +2370,14 @@
     </div>`;
   }
   function renderAmsUnit(unit) {
-    const unitLetter = String.fromCharCode(65 + Number(unit?.unitId ?? 0));
+    const unitId = Number(unit?.unitId ?? 0);
+    const unitTitle = amsUnitTitle(unitId);
     const humidity = unit?.humidityPercent != null ? `${Math.round(unit.humidityPercent)}% RH` : unit?.humidityLevel != null ? `Lv ${unit.humidityLevel}/5` : null;
     const temp = unit?.temperature != null ? `${unit.temperature.toFixed(0)}°` : null;
     const dryLabel = unit?.dryingActive ? unit?.dryTimeRemainingMinutes ? `Drying • ${fmtMinutes(unit.dryTimeRemainingMinutes)} left` : "Drying" : null;
     const slots = Array.isArray(unit?.slots) ? unit.slots : [];
     const refreshPending = Boolean(unit?.refreshPending);
-    const titleMarkup = unit?.entityId ? `<button class="ams-title-link ams-title" type="button" data-more-info-entity="${escapeHtml(unit.entityId)}" aria-label="Open AMS ${escapeHtml(unitLetter)} entity">AMS ${escapeHtml(unitLetter)}</button>` : `<span class="ams-title">AMS ${escapeHtml(unitLetter)}</span>`;
+    const titleMarkup = unit?.entityId ? `<button class="ams-title-link ams-title" type="button" data-more-info-entity="${escapeHtml(unit.entityId)}" aria-label="Open ${escapeHtml(unitTitle)} entity">${escapeHtml(unitTitle)}</button>` : `<span class="ams-title">${escapeHtml(unitTitle)}</span>`;
     const refreshAction = unit?.entityId ? `<button
         class="ams-tool-button"
         type="button"
@@ -2327,8 +2387,8 @@
         data-service-data="${escapeHtml(JSON.stringify({ entity_id: unit.entityId }))}"
         data-busy="${refreshPending ? "true" : "false"}"
         ${refreshPending ? "disabled" : ""}
-        aria-label="Refresh AMS ${escapeHtml(unitLetter)}"
-        title="Refresh AMS ${escapeHtml(unitLetter)}"
+        aria-label="Refresh ${escapeHtml(unitTitle)}"
+        title="Refresh ${escapeHtml(unitTitle)}"
       >${refreshPending ? '<span class="button-spinner" aria-hidden="true"></span>' : "↻"}</button>` : "";
     const content = `
     <div class="ams">
@@ -2344,7 +2404,7 @@
           </div>
         </div>
       </div>
-      ${slots.length > 0 ? `<div class="slot-row">${slots.map((s) => renderSlotTile(s, unitLetter, { showRescanIcons: unit?.showRescanIcons !== false })).join("")}</div>` : '<div class="ams-meta">No slots reported.</div>'}
+      ${slots.length > 0 ? `<div class="slot-row">${slots.map((s) => renderSlotTile(s, unitId, { showRescanIcons: unit?.showRescanIcons !== false })).join("")}</div>` : '<div class="ams-meta">No slots reported.</div>'}
     </div>`;
     return content;
   }
@@ -2743,8 +2803,7 @@
     if (AMS_NAME_STYLES.includes(config?.name_style)) return config.name_style;
     return config?.title ? "custom" : "short";
   }
-  function amsCardTitle(config, attrs, unitLetter) {
-    const shortName = `AMS ${unitLetter}`;
+  function amsCardTitle(config, attrs, shortName) {
     const style = amsCardNameStyle(config);
     if (style === "custom") return String(config.title ?? "").trim() || shortName;
     if (style === "long") return attrs.printer_name ? `${attrs.printer_name} ${shortName}` : shortName;
@@ -2754,8 +2813,8 @@
     const attrs = stateObj.attributes || {};
     const contentSettings = normalizePrinterCardContentSettings(config);
     const unitId = Number(attrs.unit_id ?? 0);
-    const unitLetter = String.fromCharCode(65 + unitId);
-    const title = amsCardTitle(config, attrs, unitLetter);
+    const unitTitle = amsUnitTitle(unitId);
+    const title = amsCardTitle(config, attrs, unitTitle);
     const temp = attrs.temperature != null ? `${Number(attrs.temperature).toFixed(0)}°` : null;
     const humidity = attrs.humidity_percent != null ? `${Math.round(attrs.humidity_percent)}% RH` : attrs.humidity_level != null ? `Lv ${attrs.humidity_level}/5` : null;
     const showDrying = Boolean(attrs.support_drying && attrs.drying_active);
@@ -2779,8 +2838,8 @@
       data-service-data="${escapeHtml(JSON.stringify({ entity_id: stateObj.entity_id }))}"
       data-busy="${refreshPending ? "true" : "false"}"
       ${refreshPending ? "disabled" : ""}
-      aria-label="Refresh AMS ${escapeHtml(unitLetter)}"
-      title="Refresh AMS ${escapeHtml(unitLetter)}"
+      aria-label="Refresh ${escapeHtml(unitTitle)}"
+      title="Refresh ${escapeHtml(unitTitle)}"
     >${refreshPending ? '<span class="button-spinner" aria-hidden="true"></span>' : "↻"}</button>`;
     return `
     <ha-card>
@@ -2802,7 +2861,7 @@
 
         ${metrics ? `<div class="metrics">${metrics}</div>` : ""}
 
-        ${slots.length > 0 ? `<div class="slot-row">${slots.map((s) => renderSlotTile(s, unitLetter, { showRescanIcons: contentSettings.rescanIcons })).join("")}</div>` : '<div class="ams-meta">No slots reported.</div>'}
+        ${slots.length > 0 ? `<div class="slot-row">${slots.map((s) => renderSlotTile(s, unitId, { showRescanIcons: contentSettings.rescanIcons })).join("")}</div>` : '<div class="ams-meta">No slots reported.</div>'}
 
         ${attrs.detail_url ? `
           <div class="footer">
@@ -3016,10 +3075,10 @@
       const select = this.shadowRoot?.getElementById?.("name-style");
       if (!select) return;
       const attrs = this._hass?.states?.[this._config?.entity]?.attributes ?? {};
-      const unitLetter = String.fromCharCode(65 + Number(attrs.unit_id ?? 0));
+      const unitTitle = amsUnitTitle(Number(attrs.unit_id ?? 0));
       const labels = {
-        short: `Short: ${amsCardTitle({ name_style: "short" }, attrs, unitLetter)}`,
-        long: `Long: ${amsCardTitle({ name_style: "long" }, attrs, unitLetter)}`,
+        short: `Short: ${amsCardTitle({ name_style: "short" }, attrs, unitTitle)}`,
+        long: `Long: ${amsCardTitle({ name_style: "long" }, attrs, unitTitle)}`,
         custom: "Custom"
       };
       for (const option of select.options) option.textContent = labels[option.value] ?? option.value;
